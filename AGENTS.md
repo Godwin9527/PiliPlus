@@ -12,10 +12,10 @@
 | 本 fork 仓库 | `https://github.com/Godwin9527/PiliPlus` |
 | 默认分支 | `main` |
 | 技术栈 | Flutter / Dart |
-| Flutter 版本 | `3.47.9`（`.fvmrc`） |
-| 当前同步到的上游版本 | `2.2.1`（上游 `217fb54f5`，2026-11-20 合并，0 冲突） |
-| 本 fork 当前版本 | `2.2.5`（Android 应用内下载并安装更新） |
-| 合并前回退锚点 | tag `backup/pre-v2.2.5`（v2.2.5 改动前） |
+| Flutter 版本 | `3.50.3`（`.fvmrc`） |
+| 当前同步到的上游版本 | `2.2.1` 之后 34 提交（上游 `72422c23d`，2026-12-23 合并，1 冲突） |
+| 本 fork 当前版本 | `2.2.6`（合并上游 2.2.x；含 `Refactor UI` 与 http/1.1 协议修复） |
+| 合并前回退锚点 | tag `backup/pre-sync-2.2.6`（合并上游 2.2.x 前，`5f56fcb7b`） |
 
 本仓库在上游基础上做了一些**本地定制**。这些定制是**有意为之**的，不是 bug。
 
@@ -91,6 +91,8 @@ dart run --define=pili.repo=Godwin9527/PiliPlus <脚本>   # 验证 pili.repo �
 4. **不要提交** `pili_release.json`（构建时生成，已 gitignore）。
 5. **`.github/workflows/build.yml` 有 fork 定制** —— android / ios / win_x64 三处 `github.repository == 'Godwin9527/PiliPlus'` 必须保留（仅影响 PR 自动构建，手动发版不受影响）。同步上游时保留这三处，其余照抄上游。
 6. **本仓库有原生 Android 定制** —— `MainActivity.kt` 注册 `piliplus/apk_installer` 通道（必须保留 `super.configureFlutterEngine`），`AndroidManifest.xml` 声明 `REQUEST_INSTALL_PACKAGES` 与 `${applicationId}.fileprovider`，`res/xml/file_paths.xml` 映射 `cache/update`。这三处是应用内更新的基础，**删任何一处都会导致下载完成后无法安装**。
+7. **图标 import 已改名**（2026-12-23 上游 2.2.x）——`common/widgets/custom_icon.dart` 已被上游删除并重命名为 `common/widgets/icon/custom_icons.dart`（类名 `CustomIcons` 不变）。改代码时**勿写回旧路径**。
+8. **构建环境随上游升级** —— Flutter `3.50.3`、Dart SDK `>=3.14.0`、CI JDK 21；`.fvmrc` / `pubspec.yaml` / `.github/workflows/build.yml` 均接受上游，勿降级。
 
 ---
 

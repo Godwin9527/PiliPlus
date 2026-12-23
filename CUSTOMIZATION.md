@@ -16,11 +16,11 @@
 | 本 fork 仓库（origin） | `https://github.com/Godwin9527/PiliPlus` |
 | 默认分支 | `main` |
 | 项目类型 | Flutter 应用（BiliBili 第三方客户端） |
-| Flutter 版本 | `3.47.9`（见 `.fvmrc`，2026-11-20 随上游升级，原 3.47.7） |
-| 已同步到的上游版本 | `2.2.1`（上游提交 `217fb54f5`，2026-11-20 合并） |
-| 本 fork 当前版本 | `2.2.5`（`pubspec.yaml`；实际发版版本由 Release tag 决定） |
-| 本文件最后更新 | 2026-11-22 |
-| 最后更新的定制提交 | `d2078937b`（2026-11-22 文档更新随 v2.2.5 提交，见第 8 节） |
+| Flutter 版本 | `3.50.3`（见 `.fvmrc`，2026-12-23 随上游升级，原 3.47.9） |
+| 已同步到的上游版本 | `2.2.1`（上游提交 `72422c23d`，2026-12-23 合并；自 2.2.1 起上游 34 个提交，未再发版） |
+| 本 fork 当前版本 | `2.2.6`（`pubspec.yaml`；实际发版版本由 Release tag 决定） |
+| 本文件最后更新 | 2026-12-23 |
+| 最后更新的定制提交 | `fede16956`（2026-12-23 同步上游 2.2.x 合并提交，见第 4.4 节） |
 
 ---
 
@@ -684,6 +684,32 @@ git push origin main
 
 ---
 
+### 4.5 合并记录：2026-12-23 同步上游 2.2.x（34 提交）
+
+| 项 | 值 |
+|---|---|
+| 合并命令 | `git merge --no-ff upstream/main` |
+| 合并前 HEAD | `5f56fcb7b`（tag `backup/pre-sync-2.2.6`） |
+| 上游目标 | `72422c23d`（自 2.2.1 的 `217fb54f5` 起 34 提交 / 431 文件，含 `cc14046fe Refactor UI` 大重构与 `0a095bd27` http/1.1 协议修复） |
+| 合并提交 | `fede16956` |
+| 冲突 | **1 个**：`lib/common/widgets/video_popup_menu.dart` 的 import 块（上游把 `custom_icon.dart` 重命名为 `icon/custom_icons.dart`；解决：取上游新路径 + 保留我方 `image_save.dart`） |
+| 结果版本 | pubspec `2.2.6+1`，Flutter `3.50.3`，CI JDK 21（上游 `.fvmrc` / `pubspec.yaml` / `build.yml`） |
+
+**第 4.3 清单逐项验证结果：全部通过**（`buildVideoMenuItems` / `showVideoPopupMenu` / `_applyMenuConfig` / `onLongPressVideoCard`、`_portraitOffset` 等滚动还原字段、`_shown` / `_dedupe` / `_minRefreshCount` / `_maxFetchTimes`、`landscapeDirection`、`videoCardSetting` 与 `videoCardSettings`、`update.dart` 镜像与 Android 下载分支、`build.ps1` 注入与 tag 推导、`.gitignore`、`build.yml` 3 处仓库名、`MainActivity.kt` 通道、`AndroidManifest.xml` 权限与 FileProvider、`file_paths.xml` 均在位）。
+
+**本次上游变化对定制的影响（已核查）**：
+
+- `custom_icon.dart` → `icon/custom_icons.dart`（类名 `CustomIcons` 不变）。`video_popup_menu.dart` 已改用新 import，**不要再引用旧路径**（文件已被上游删除）。
+- `horizontalScreen` 的读取由 `Pref.horizontalScreen` 改为 `GlobalData().horizontalScreen`（`pl_player/controller.dart:1462`、`play_settings.dart` 两处 `SwitchModel` 的 `defaultVal`）。我方 `changeOrientation` 只用 `Pref.landscapeDirection`，不受影响。
+- `dynamicDetailRatio` 存储键改名为 `dynamicDetailRatioV2`（上游行为，用户旧比例设置回默认，无需处理）。
+- `Refactor UI` 重构了视频页 / 设置页 / 卡片等大量 UI 文件，但我方 27 个定制文件均未被语义改动（仅上述 1 处 import 冲突）；我方 10 个新增文件不受影响，引用路径全部存在。
+- 本次合并的直接目的之一：验证 `0a095bd27`（HTTP/2 ConnectionManager 增加 `http/1.1` 协商）能否修复「部分视频一直加载、评论区正常」的偶发问题（该现象当时尚无结论，需发版后用户实测）。
+- 桌面端几乎不用，仅需保证 Android 构建通过。
+
+> **未做的验证**：本机无 Flutter / Dart SDK，仅做了冲突解决、括号配平与符号存在性检查，**未执行 `flutter analyze` / 编译**。代码级正确性依赖 CI 构建确认。若 CI 报错，回退锚点为 tag `backup/pre-sync-2.2.6`（`5f56fcb7b`）。
+
+---
+
 ## 5. 冲突处理策略
 
 > **好消息**：经 2026-10-16 第二次优化后，本 fork 的**冲突面已大幅缩小**。原先最易冲突的 URL 相关文件已与上游一致。
@@ -694,7 +720,7 @@ git push origin main
 | `lib/common/constants.dart` | 🟢 **低**（已消除） | 同上 |
 | `lib/scripts/build.ps1` | 🟡 中 | 上游若改此文件，**保留 fork 的 `pili.repo` 注入逻辑与 tag 版本推导逻辑**，同时接受上游其他改动 |
 | `lib/utils/update.dart` | 🟡 中 | **保留镜像回退结构**（`_mirror` / `_sources` / `_fetchLatestRelease` / `forceMirror`）；若上游改写了检查逻辑，需把镜像回退重新套用到新逻辑上，并保留 `forceMirror` 下载入口 |
-| `lib/common/widgets/video_popup_menu.dart` | 🟡 中 | **保留函数抽取结构**；若上游新增/修改菜单项，将其并入 `buildVideoMenuItems` 函数体 |
+| `lib/common/widgets/video_popup_menu.dart` | 🟡 中 | **保留函数抽取结构**；若上游新增/修改菜单项，将其并入 `buildVideoMenuItems` 函数体。**图标 import 必须用上游新路径 `common/widgets/icon/custom_icons.dart`**（2026-12-23 上游已删除 `custom_icon.dart`，该类名仍为 `CustomIcons`） |
 | 3 个 `video_card*.dart` | 🟡 中 | 保留 `onLongPress` → `showVideoPopupMenu` 的调用；接受上游其他改动 |
 | `.github/workflows/build.yml` | 🟡 中（2026-11-20 订正） | **保留** android / ios / win_x64 三处 `github.repository == 'Godwin9527/PiliPlus'`；接受上游其他改动。此前误记为「已消除」，勿再按「直接接受上游版本」处理 |
 | `.gitignore` | 🟢 低 | 保留 `/.keys/` |
@@ -732,7 +758,23 @@ git push origin main
 | `.gitignore` | ⚠️ 末尾加 2 行 | 新增 `!/test/`、`!/test/**`；本 fork 的 `/.keys/`（第 78 行）**不受影响** |
 | `pubspec.yaml` | ✅ 需接受上游 | 版本 → `2.2.1+1`、Flutter → `3.47.9`、新增 `audio_service_mpris`/`nm`/`webview_all_linux`、`window_manager` 改为 pub 版本。本 fork 未改此文件，**直接接受上游** |
 
-> **注意**：`pubspec.yaml` 与 `.fvmrc` 接受上游后，本地构建需要 Flutter **3.47.9**（当前 `.fvmrc` 为 3.47.7）。CI 的 `flutter-version` 由上游 workflow 指定，无需手工改。
+> **注意**：`pubspec.yaml` 与 `.fvmrc` 接受上游后，本地构建需要 Flutter **3.47.9**（当前 `.fvmrc` 为 3.47.7）。CI 的 `flutter-version` 由上游 workflow 指定，无需手工改。（2026-12-23 已升到 3.50.3，见下）
+
+### 2026-12-23 冲突实测（`5f56fcb7b` → `upstream/main` = `72422c23d`，34 提交 / 431 文件）
+
+**实际冲突 1 个**：`lib/common/widgets/video_popup_menu.dart` 顶部 import 块 —— 上游 `cc14046fe Refactor UI` 将 `lib/common/widgets/custom_icon.dart` 重命名为 `lib/common/widgets/icon/custom_icons.dart`（类名 `CustomIcons` 不变）；HEAD 侧是我方旧 import + `image_save.dart`。解决：采用上游新路径 + 保留 `image_save.dart`。
+
+其余自动合并（均无冲突）：`rcmd/view.dart`（上游隔行改 `onRefresh` → `showRefresh`）、`play_settings.dart`（上游改两处 `defaultVal`）、`settings_search/view.dart`（`ViewSliverSafeArea.all`）、`pl_player/controller.dart`（`GlobalData().horizontalScreen`、`ScreenshotLayout`）、`storage_key/pref.dart`、`.github/workflows/build.yml`（JDK 17→21）、`android/app/build.gradle.kts`。
+
+**上游结构变化核对**（对定制的影响，已核查）：
+
+| 上游变化 | 对定制影响 |
+|---|---|
+| `custom_icon.dart` → `icon/custom_icons.dart`，删 `custom_arc` / `custom_tooltip` / `fractionally_sized_box` / `self_sized_horizontal_list` / `loading_widget/morphs` / `sliver/video_header` | 我方文件仅 `video_popup_menu.dart` 引用，已在冲突中改用新路径；全仓无旧路径残留引用 |
+| `horizontalScreen` 从 `Pref` 快照改为 `GlobalData().horizontalScreen`（`pl_player/controller.dart`、`play_settings.dart`） | 我方 `changeOrientation` 只用 `Pref.landscapeDirection`，不受影响 |
+| `dynamicDetailRatio` → `dynamicDetailRatioV2` | 上游行为，用户旧值失效；不涉及定制 |
+| 新增 `video_layout*` / `header_layout` / `player_*_layout` / `setting_layout` 等重构文件、删 `pages/audio/controller.dart` 等 | 我方 10 个新增文件不引用被删文件，依赖的 `SettingsModel` / `SimpleScaffold` / `ReorderMixin` / `PageUtils.menuPosition` / `imageSaveDialog` 签名均已确认存在 |
+| Flutter `3.47.9` → `3.50.3`；CI JDK 17 → 21；`pubspec.yaml` `sdk: ">=3.14.0"` | `.fvmrc` / `pubspec.yaml` 接受上游；CI 自动用 JDK 21 |
 
 ---
 
@@ -757,6 +799,8 @@ git push origin main
 15. ❌ 不得移除 `MainActivity.configureFlutterEngine` 中的 `super` 调用（AudioService 依赖它，会导致后台播放服务失效）
 16. ❌ 不得删除 Manifest 的 `REQUEST_INSTALL_PACKAGES`、`FileProvider` 声明，或 `res/xml/file_paths.xml`（会导致下载完无法安装）
 17. ❌ 不得把 `_downloadUrls` 的顺序改回「直连在前」（用户明确要求镜像优先，且安装包体积大，直连在国内易超时）
+18. ❌ 不得把 `video_popup_menu.dart` 的图标 import 改回旧路径 `common/widgets/custom_icon.dart`（上游 2.2.x 已删除该文件，应使用 `common/widgets/icon/custom_icons.dart`）
+19. ❌ 不得将 `.fvmrc` / `pubspec.yaml` 的 Flutter 版本降回 3.47.x 或把 `.github/workflows/build.yml` 的 java 版本改回 17（上游 2.2.x 要求 Flutter 3.50.3 + JDK 21）
 
 ---
 
@@ -808,6 +852,7 @@ gh workflow run Build --repo Godwin9527/PiliPlus \
 | 2026-11-20 | **v2.2.3 修复**：v2.2.2 的推荐补拉存在合成顺序错误 —— 补拉结果经 `queryData(false)` 追加到**旧内容之后**，导致「刷新只看到 4 条、转圈数秒后消失且无新内容」。重写 `RcmdController.onRefresh`：自行驱动请求循环 + `_publish()` 整表合成（新内容恒在最前）、逐步上屏、翻页空转自动改拉新批次、`lastRefreshAt` 刷新期间置空。详见第 3.9 节 |
 | 2026-11-22 | **v2.2.4 定制**：① 修复「横屏全屏播放后返回列表，位置跳到更靠前处」——横屏时列表列数变化导致滚动位置被 clamp 且不恢复，现按「竖直位置记录 + 回竖屏还原」处理；② 新增「全屏横屏倒向」设置（跟随重力 / 手机顶部朝左 / 顶部朝右），解决右手单手握持时全屏方向不顺手。新增第 3.10 / 3.11 节，第 2 节新增 #16–#19 |
 | 2026-11-22 | **v2.2.5 定制**：Android 更新流程由「跳浏览器下载」改为「App 内下载 + 自动调起系统安装器」。新增 `ApkDownloader`（镜像优先、断点续传、单源重试 2 次）、`ApkInstaller`（MethodChannel）、`UpdateDownloadDialog`（进度/权限引导）；原生侧新增 `piliplus/apk_installer` 通道 + FileProvider + `REQUEST_INSTALL_PACKAGES`。**本仓库首次修改原生 Android 代码**。新增第 3.12 节，第 2 节新增 #20–#26，第 5 / 6 节同步扩充 |
+| 2026-12-23 | **同步上游 2.2.x（34 提交，`217fb54f5` → `72422c23d`）+ 版本 2.2.6**：`git merge --no-ff upstream/main`，**1 处冲突**（`video_popup_menu.dart` import：上游 `custom_icon.dart` → `icon/custom_icons.dart`；保留 `image_save.dart`），合并提交 `fede16956`。含 `cc14046fe Refactor UI`（385 文件）与 `0a095bd27`（HTTP/2 ConnectionManager 补 `http/1.1` 协商，针对「部分视频一直加载」）；Flutter `3.47.9 → 3.50.3`、CI JDK 21。全部定制按 4.3 清单验证通过，新增第 4.5 节与第 5 节 2026-12-23 冲突实测，红线新增 18 / 19 条 |
 
 ---
 
